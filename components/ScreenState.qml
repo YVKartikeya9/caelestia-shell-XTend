@@ -11,6 +11,7 @@ PersistentProperties {
     property bool dashboard
     property bool utilities
     property bool sidebar
+    property bool nightlight // xtend:nightlight
     property bool cheatsheet // xtend:cheatsheet
     property bool hotspotQr // xtend:hotspot
 

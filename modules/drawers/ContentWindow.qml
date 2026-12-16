@@ -125,6 +125,10 @@ StyledWindow {
             if (s.cheatsheet)
                 return true;
             // xtend:cheatsheet end
+            // xtend:nightlight
+            if (s.nightlight)
+                return true;
+            // xtend:nightlight end
             if (!conf.dashboard.showOnHover && s.dashboard && conf.dashboard.enabled)
                 return true;
             if (panels.popouts.currentName.startsWith("traymenu") && (panels.popouts.current as StackView)?.depth > 1)
@@ -137,6 +141,7 @@ StyledWindow {
             root.screenState.session = false;
             root.screenState.sidebar = false;
             root.screenState.dashboard = false;
+            root.screenState.nightlight = false; // xtend:nightlight
             root.screenState.cheatsheet = false; // xtend:cheatsheet
             root.screenState.hotspotQr = false; // xtend:hotspot
             panels.popouts.hasCurrent = false;

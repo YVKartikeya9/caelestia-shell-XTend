@@ -27,6 +27,11 @@ class Feature:
     default: bool = True
     hidden: bool = False
     notes: list = field(default_factory=list)
+    # Optional keybind: (combo, mods, key, description, (kind, action), keyword),
+    # kind "global" or "exec". Added to the user's Hyprland config if the key is
+    # free; a bind whose description or command contains keyword counts as the
+    # same job and is left alone.
+    bind: tuple = None
 
 
 CW = "modules/drawers/ContentWindow.qml"
@@ -344,6 +349,43 @@ FEATURES = [
             Insert(LAUNCHER, A_HINTS, '            hints.push(Tr.tr("\\"?\\" to search"));'),
             Insert(LAUNCHER, A_ACCEPT, """                } else if (text.startsWith("?")) {
                     currentItem.onClicked();""", where="before"),
+        ],
+    ),
+    Feature(
+        name="nightlight",
+        title="Night light",
+        summary="Warm screen at night (hyprsunset) with a temperature popup; remembers your setting",
+        files=[
+            "services/NightLight.qml",
+            "modules/nightlight/Content.qml",
+            "modules/nightlight/Wrapper.qml",
+        ],
+        packages=["hyprsunset"],
+        bind=("SUPER + ALT + N", "SUPER ALT", "n", "Utilities: Night light popup",
+              ("exec", "caelestia shell nightLight togglePopup"), "night"),
+        ops=[
+            Insert(STATE, A_STATE, "    property bool nightlight"),
+            # Loaded at startup so night light comes back on at login
+            Insert(("modules/ServiceLoader.qml", "shell.qml"), "        Brightness;", "        NightLight;"),
+            Insert(PANELS, A_PANEL_IMPORTS, "import qs.modules.nightlight as NightLightPanel"),
+            Insert(PANELS, A_PANEL_ALIASES, "    readonly property alias nightlight: nightLight"),
+            Insert(PANELS, A_PANEL_ITEMS, """    NightLightPanel.Wrapper {
+        id: nightLight
+
+        screenState: root.screenState
+
+        anchors.top: parent.top
+        anchors.right: parent.right
+
+        anchors.topMargin: 20
+        anchors.rightMargin: 20
+
+        z: 100
+    }
+""", where="before"),
+            Insert(REGIONS, A_REGIONS, region("nightlight"), where="before"),
+            Insert(CW, A_GRAB, grab("nightlight"), where="before"),
+            Insert(CW, A_CLOSE, "            root.screenState.nightlight = false;"),
         ],
     ),
 ]

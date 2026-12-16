@@ -12,6 +12,7 @@ import qs.modules.sidebar as Sidebar
 import qs.modules.utilities as Utilities
 import qs.modules.bar.popouts as BarPopouts
 import qs.modules.utilities.toasts as Toasts
+import qs.modules.nightlight as NightLightPanel // xtend:nightlight
 import qs.modules.cheatsheet as Cheatsheet // xtend:cheatsheet
 import qs.modules.hotspotqr as HotspotQr // xtend:hotspot
 
@@ -35,6 +36,7 @@ Item {
     readonly property alias utilities: utilities
     readonly property alias toasts: toasts
     readonly property alias sidebar: sidebar
+    readonly property alias nightlight: nightLight // xtend:nightlight
     readonly property alias cheatsheet: cheatsheet // xtend:cheatsheet
     readonly property alias hotspotQr: hotspotQr // xtend:hotspot
 
@@ -158,6 +160,21 @@ Item {
         anchors.centerIn: parent
     }
     // xtend:cheatsheet end
+    // xtend:nightlight
+    NightLightPanel.Wrapper {
+        id: nightLight
+
+        screenState: root.screenState
+
+        anchors.top: parent.top
+        anchors.right: parent.right
+
+        anchors.topMargin: 20
+        anchors.rightMargin: 20
+
+        z: 100
+    }
+    // xtend:nightlight end
     Toasts.Toasts {
         id: toasts
 

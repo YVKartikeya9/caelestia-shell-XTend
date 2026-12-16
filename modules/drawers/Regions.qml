@@ -86,6 +86,13 @@ Region {
         height: panel.height * (1 - root.panels.cheatsheet.offsetScale)
     }
     // xtend:cheatsheet end
+    // xtend:nightlight
+    R {
+        panel: root.panels.nightlight
+        width: panel.width * (1 - root.panels.nightlight.offsetScale)
+        height: panel.height * (1 - root.panels.nightlight.offsetScale)
+    }
+    // xtend:nightlight end
     component R: Region {
         required property Item panel
 

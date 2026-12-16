@@ -500,6 +500,7 @@ def setup_keybinds(names, dry, state):
         warn("couldn't find your Hyprland config; add keybinds yourself (see README)")
         return
     wanted = []
+    topics = {}  # combo -> word that shows an existing bind already does this
     if "cheatsheet" in names:
         combo, mods, key, desc = CHEATSHEET_BIND
         wanted.append((combo, mods, key, desc, ("global", "caelestia:cheatsheet")))
@@ -508,6 +509,10 @@ def setup_keybinds(names, dry, state):
     if "hotspot" in names and state.get("hotspot_bind"):
         combo, mods, key, desc = HOTSPOT_BIND
         wanted.append((combo, mods, key, desc, ("exec", f"bash {USER_SHELL}/assets/hotspot-toggle.sh")))
+    for f in resolve(names):
+        if f.bind and f.name in names:
+            wanted.append(f.bind[:5])
+            topics[f.bind[0]] = f.bind[5]
 
     # Lua binds show up in hyprctl only as "__lua <id>", so what a bind does
     # can't be read back. Ownership comes from our own block and descriptions.
@@ -519,7 +524,9 @@ def setup_keybinds(names, dry, state):
     for w in wanted:
         combo, mods, key, desc, action = w
         b = existing_bind(binds, mods, key)
-        topic = "cheatsheet" if "cheatsheet" in action[1] else "hotspot"
+        # A key already doing the same job is left alone, recognised by a
+        # keyword in the existing bind's description or command
+        topic = topics.get(combo) or ("cheatsheet" if "cheatsheet" in action[1] else "hotspot")
         if not b or f'"{combo}"' in ours or f"{mods}, {key}," in ours:
             final.append(w)
         elif topic in (b.get("description", "") + b.get("arg", "")).lower():
