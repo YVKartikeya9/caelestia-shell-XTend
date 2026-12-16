@@ -84,6 +84,15 @@ Item {
                         }
                     }
                 }
+                // xtend:fans
+                Loader {
+                    Layout.fillHeight: true
+                    active: Fans.available
+                    visible: active
+
+                    sourceComponent: FanCard {}
+                }
+                // xtend:fans end
 
                 WrappedLoader {
                     id: gpuCard

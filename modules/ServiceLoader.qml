@@ -12,6 +12,7 @@ Scope {
         Notifs;
         Players;
         Brightness;
+        Fans; // xtend:fans
         NightLight; // xtend:nightlight
         Hotspot; // xtend:hotspot
         Weather.reload();

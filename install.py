@@ -16,6 +16,7 @@ order (see xtend/engine.py). Nothing is changed before you confirm.
 import argparse
 import datetime
 import getpass
+import grp
 import json
 import os
 import re
@@ -29,7 +30,7 @@ REPO = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO))
 
 from xtend import engine  # noqa: E402
-from xtend.features import BY_NAME, FEATURES, resolve  # noqa: E402
+from xtend.features import BY_NAME, FEATURES, has_hp_fans, resolve  # noqa: E402
 
 HOME = Path.home()
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
@@ -410,6 +411,78 @@ def remove_hotspot_access(state):
         warn(f"couldn't remove {SUDOERS_DST} and {HELPER_DST}; remove them with sudo rm")
 
 
+
+# --- Fan control access -----------------------------------------------------
+#
+# The HP fan files in sysfs are root-only. A udev rule makes just the three the
+# shell writes (mode, CPU fan, GPU fan) writable for your user's group.
+
+FANS_RULE_DST = Path("/etc/udev/rules.d/90-caelestia-fans.rules")
+
+
+def fans_rule(group):
+    files = "/sys%p/pwm1_enable /sys%p/pwm1 /sys%p/pwm2"
+    return (
+        "# caelestia-XTend fan control: lets the shell set the HP OMEN/Victus fan mode and speeds.\n"
+        f"# Only pwm1_enable (mode), pwm1 (CPU fan) and pwm2 (GPU fan), only for group {group}.\n"
+        f'ACTION=="add", SUBSYSTEM=="hwmon", ATTR{{name}}=="hp", '
+        f'RUN+="/usr/bin/chgrp {group} {files}", RUN+="/usr/bin/chmod g+w {files}"\n'
+    )
+
+
+def setup_fan_access(dry, state):
+    group = grp.getgrgid(os.getgid()).gr_name
+    if not re.fullmatch(r"[a-z_][a-z0-9_-]*", group):
+        warn(f"can't write a udev rule for the group name {group!r}; set up fan access yourself (see README)")
+        return
+    try:
+        current = FANS_RULE_DST.read_text() == fans_rule(group)
+    except OSError:
+        current = False
+    if current:
+        ok("fan control access is set up")
+        state["fan_access"] = True
+        return
+    if not has_hp_fans():
+        say("   no HP OMEN/Victus fan controller found; skipping fan control access")
+        return
+    if dry:
+        say(f"   would install {FANS_RULE_DST} (fan mode and speeds writable for group {group})")
+        return
+    say(f"   Setting fans needs a udev rule ({FANS_RULE_DST}) that makes the fan mode and")
+    say(f"   the two fan speeds writable for your group ({group}). Nothing else changes.")
+    if group == "users":
+        say("   (Your group is the shared \"users\" group, so other users could set the fans too.)")
+    if not ask("Set up fan control access? (asks for your password)"):
+        warn("skipped; the fan card will say it has no permission (./install.py --features fans)")
+        return
+    if run(["sudo", "-v"], capture=False).returncode != 0:
+        warn("couldn't get sudo access; nothing was changed")
+        return
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        rule = Path(tmp) / "90-caelestia-fans.rules"
+        rule.write_text(fans_rule(group))
+        if run(["sudo", "install", "-o", "root", "-g", "root", "-m", "644", str(rule), str(FANS_RULE_DST)],
+               capture=False).returncode != 0:
+            warn(f"couldn't install {FANS_RULE_DST}")
+            return
+    # Apply it now rather than at the next boot
+    run(["sudo", "udevadm", "control", "--reload"])
+    run(["sudo", "udevadm", "trigger", "--action=add", "--subsystem-match=hwmon"])
+    state["fan_access"] = True
+    ok(f"installed {FANS_RULE_DST}")
+
+
+def remove_fan_access(state):
+    if not state.pop("fan_access", False):
+        return
+    if run(["sudo", "rm", "-f", "--", str(FANS_RULE_DST)], capture=False).returncode == 0:
+        run(["sudo", "udevadm", "control", "--reload"])
+        ok(f"removed {FANS_RULE_DST} (the fan files stay writable until you reboot)")
+    else:
+        warn(f"couldn't remove {FANS_RULE_DST}; remove it with sudo rm")
+
 # --- Keybinds ---------------------------------------------------------------
 
 def hypr_binds():
@@ -748,6 +821,8 @@ def do_install(names, state, dry):
             describe_keybinds(True)
         if "hotspot" in chosen:
             setup_hotspot_access(True, state)
+        if "fans" in chosen:
+            setup_fan_access(True, state)
         say("\n   --check: nothing was changed")
         return 0
     if not ask("Go ahead?"):
@@ -780,6 +855,10 @@ def _install(todo, pkgs, aur, version, state):
     if "hotspot" in chosen:
         head("Hotspot root access")
         setup_hotspot_access(False, state)
+        save_state(state)
+    if "fans" in chosen:
+        head("Fan control access")
+        setup_fan_access(False, state)
         save_state(state)
     head("Keybinds")
     setup_keybinds(list(installed), False, state)
@@ -833,6 +912,8 @@ def do_remove(names, state, dry):
         installed.remove(f.name)
     if any(f.name == "hotspot" for f in gone):
         remove_hotspot_access(state)
+    if any(f.name == "fans" for f in gone):
+        remove_fan_access(state)
     save_state(state)
     head("Keybinds")
     setup_keybinds(installed, False, state)

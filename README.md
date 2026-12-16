@@ -16,6 +16,7 @@ have, and can take them out again. The original caelestia README is in
 | **Google search + Exa preview** | Search Google from the launcher; optional AI answer preview | Type `?` in the launcher |
 | **Night light** | Warm screen at night (hyprsunset), with a popup to set the temperature; remembers your setting | `Super + Alt + N` |
 | **Game mode extras** | caelestia's game mode also switches to the performance power profile, pauses night light and idle locking, and tells gamemoded | `Super + G` |
+| **Fan control** *(HP OMEN/Victus)* | Fan mode (auto, max or custom CPU/GPU speeds) while game mode is on; fan speeds on the dashboard | Utilities panel, in game mode |
 | **Wi-Fi hotspot + QR code** *(experimental)* | Hotspot toggle, connected devices and a QR code to join, in the network popout | Bar → network icon |
 
 <p align=center>
@@ -71,6 +72,8 @@ Nothing happens before you confirm, and everything is undone by `--uninstall`.
   Building `create_ap` asks to import its author's PGP key; that's expected, answer yes.
 - **Hotspot root access.** With your OK, `/usr/local/bin/caelestia-hotspot` and
   `/etc/sudoers.d/caelestia-hotspot` (see [Wi-Fi hotspot](#wi-fi-hotspot-experimental-off-by-default)).
+- **Fan control access.** On HP OMEN/Victus laptops, with your OK, `/etc/udev/rules.d/90-caelestia-fans.rules`
+  (see [Fan control](#fan-control-hp-omenvictus)).
 - **Settings.** Hotspot name/password and the Exa key go in `~/.config/caelestia/.env`, readable
   only by you. Uninstalling keeps this file.
 - **Keybinds.** XTend's keys (`Super + /`, `Super + Alt + N`, `Super + G`) go in a marked block in `~/.config/caelestia/hypr-user.lua`
@@ -128,6 +131,17 @@ replacing it. While game mode is on:
 
 What was changed is saved in `~/.local/state/caelestia/gamemode.json`, so restarting the shell
 during game mode keeps everything as it is.
+
+### Fan control (HP OMEN/Victus)
+
+For HP laptops whose fans the kernel's `hp-wmi` driver exposes (a hwmon device named `hp`).
+Outside game mode the fans always follow HP's automatic curve. While game mode is on, the
+utilities panel has a fan card: **Auto**, **Max**, or **Custom** CPU and GPU fan speeds (30-100%).
+Your choice is saved in `~/.local/state/caelestia/fans.json` and used every time game mode is on.
+
+The fan files are root-only, so with your OK the installer adds a udev rule,
+`/etc/udev/rules.d/90-caelestia-fans.rules`, that makes just the fan mode and the two fan speeds
+writable for your user's group. `./install.py --remove fans` removes it.
 
 ### File search
 

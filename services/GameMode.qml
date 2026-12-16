@@ -60,6 +60,13 @@ Singleton {
         active: props.enabled
     }
     // xtend:gamemode end
+    // xtend:fans
+    Binding {
+        target: Fans
+        property: "gameMode"
+        value: props.enabled
+    }
+    // xtend:fans end
     IpcHandler {
         function isEnabled(): bool {
             return props.enabled;

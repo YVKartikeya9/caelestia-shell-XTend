@@ -40,6 +40,7 @@ REGIONS = "modules/drawers/Regions.qml"
 STATE = "components/ScreenState.qml"
 APPLIST = "modules/launcher/AppList.qml"
 LAUNCHER = "modules/launcher/Content.qml"
+UTILITIES = "modules/utilities/Content.qml"
 
 # Upstream anchors shared by several features (each feature inserts its own lines)
 A_STATE = "    property bool sidebar"
@@ -69,6 +70,17 @@ def region(name):
 def grab(state):
     return f"""            if (s.{state})
                 return true;"""
+
+
+def has_hp_fans():
+    """An HP OMEN/Victus fan controller (hp-wmi hwmon "hp" with pwm1_enable)."""
+    for d in Path("/sys/class/hwmon").glob("hwmon*"):
+        try:
+            if (d / "name").read_text().strip() == "hp" and (d / "pwm1_enable").exists():
+                return True
+        except OSError:
+            pass
+    return False
 
 
 FEATURES = [
@@ -418,6 +430,42 @@ FEATURES = [
             Replace(("services/GameMode.qml", "daemons/GameMode.qml"),
                     'Tr.tr("Hyprland settings restored"), "gamepad");',
                     'Tr.tr("Settings and power profile restored"), "gamepad"); // xtend:gamemode'),
+        ],
+    ),
+    Feature(
+        name="fans",
+        title="Fan control (HP OMEN/Victus)",
+        summary="Fan mode (auto, max or custom speeds) while game mode is on, and fan speeds on the dashboard",
+        files=[
+            "services/Fans.qml",
+            "modules/utilities/cards/FanControl.qml",
+            "modules/dashboard/performance/FanCard.qml",
+        ],
+        default=has_hp_fans(),
+        notes=["Only for HP OMEN/Victus laptops (hp-wmi). Fans leave HP's automatic curve only while game mode is on."],
+        ops=[
+            Insert(("modules/ServiceLoader.qml", "shell.qml"), "        Brightness;", "        Fans;"),
+            # Game mode tells the fans (2.5: services/GameMode.qml, 2.6: daemons/)
+            Either((
+                Insert("services/GameMode.qml", "    IpcHandler {",
+                       '    Binding {\n        target: Fans\n        property: "gameMode"\n        value: props.enabled\n    }\n', where="before"),
+                Insert("daemons/GameMode.qml", "    IpcHandler {",
+                       '    Binding {\n        target: Fans\n        property: "gameMode"\n        value: RuntimeState.gameMode\n    }\n', where="before"),
+            )),
+            # Dashboard: fan speeds between the CPU and GPU cards
+            Insert("modules/dashboard/Performance.qml",
+                   "                        ServiceRef {\n                            service: Cpu\n                        }\n                    }\n                }",
+                   "                Loader {\n                    Layout.fillHeight: true\n                    active: Fans.available\n                    visible: active\n\n                    sourceComponent: FanCard {}\n                }"),
+            # Utilities: the fan mode card, while game mode is on
+            Insert(UTILITIES, "import Caelestia.Config", "import qs.services"),
+            Replace(UTILITIES,
+                    "    readonly property int enabledCards: (idleInhibit.active ? 1 : 0) + (record.active ? 1 : 0) + (toggles.active ? 1 : 0)\n",
+                    "    readonly property int enabledCards: (idleInhibit.active ? 1 : 0) + (record.active ? 1 : 0) + (toggles.active ? 1 : 0) + (fanControl.active ? 1 : 0) // xtend:fans\n"),
+            Replace(UTILITIES,
+                    "    readonly property real nonAnimHeight: ((idleInhibit.item as IdleInhibit)?.nonAnimHeight ?? 0) + ((record.item as Record)?.nonAnimHeight ?? 0) + ((toggles.item as Toggles)?.implicitHeight ?? 0) + layout.spacing * Math.max(0, enabledCards - 1)\n",
+                    "    readonly property real nonAnimHeight: ((idleInhibit.item as IdleInhibit)?.nonAnimHeight ?? 0) + ((record.item as Record)?.nonAnimHeight ?? 0) + ((toggles.item as Toggles)?.implicitHeight ?? 0) + ((fanControl.item as FanControl)?.implicitHeight ?? 0) + layout.spacing * Math.max(0, enabledCards - 1) // xtend:fans\n"),
+            Insert(UTILITIES, "                popouts: root.popouts\n            }\n        }",
+                   "        Loader {\n            id: fanControl\n\n            Layout.fillWidth: true\n            active: Fans.active && Fans.available\n            visible: active\n\n            sourceComponent: FanControl {}\n        }"),
         ],
     ),
 ]
