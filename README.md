@@ -54,8 +54,8 @@ It shows what it will do and asks before changing anything. Useful options:
 ./install.py --restart                             # restart the shell (if a restart was skipped)
 ```
 
-Feature names: `cheatsheet`, `filesearch`, `google`, `hotspot`. Add `--noconfirm` to accept
-every default.
+Feature names: `cheatsheet`, `filesearch`, `google`, `nightlight`, `gamemode`, `fans`,
+`countdown`, `hotspot`. Add `--noconfirm` to accept every default.
 
 ## What the installer changes
 
@@ -150,6 +150,13 @@ Logout, shutdown, hibernate and restart from the session menu wait 10 seconds fi
 **Cancel** (or Esc) and a button to do it right away. On caelestia 2.6 and later the lock
 screen's power buttons do too; unlocking cancels a countdown started there.
 
+caelestia hides the lock screen's power buttons by default. To show them, set
+`lock.enableSessionControls` to `true` in `~/.config/caelestia/shell.json`:
+
+```json
+"lock": { "enableSessionControls": true }
+```
+
 ### File search
 
 Results come from `plocate`'s index (updated daily) plus a live `fd` search, limited to your home
@@ -173,6 +180,18 @@ These are upstream issues, not XTend's, but you'll likely hit them on a new syst
 - **The Quickshell build hangs while cloning.** Its git server (`git.outfoxxed.me`) is sometimes
   unreachable. Point the `quickshell-git` PKGBUILD's source at the official GitHub mirror,
   `https://github.com/quickshell-mirror/quickshell.git`, and build again.
+- **Logging out leaves a black screen (SDDM with a uwsm session).** caelestia's logout ends the
+  whole login session. That also kills SDDM's helper process, and SDDM 0.21 reads the helper's
+  exit as a failed login, so it never shows the login screen again. Make logout stop the
+  compositor instead, in `~/.config/caelestia/shell.json`:
+
+  ```json
+  "session": { "commands": { "logout": ["uwsm", "stop"] } }
+  ```
+
+  If your `launcher.actions` list has a Logout entry, give it the same `"command"`. If you're
+  already stuck on the black screen, switch to a text console (`Ctrl + Alt + F3`), log in and run
+  `sudo systemctl restart sddm`.
 
 ## Development
 
