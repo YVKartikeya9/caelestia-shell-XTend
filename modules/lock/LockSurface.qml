@@ -243,4 +243,11 @@ WlSessionLockSurface {
             scale: 0
         }
     }
+    // xtend:countdown
+    SessionCountdownDialog {
+        anchors.centerIn: parent
+        z: 10
+        cancelOnClose: true
+    }
+    // xtend:countdown end
 }

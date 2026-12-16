@@ -17,6 +17,7 @@ have, and can take them out again. The original caelestia README is in
 | **Night light** | Warm screen at night (hyprsunset), with a popup to set the temperature; remembers your setting | `Super + Alt + N` |
 | **Game mode extras** | caelestia's game mode also switches to the performance power profile, pauses night light and idle locking, and tells gamemoded | `Super + G` |
 | **Fan control** *(HP OMEN/Victus)* | Fan mode (auto, max or custom CPU/GPU speeds) while game mode is on; fan speeds on the dashboard | Utilities panel, in game mode |
+| **Session countdown** | 10 seconds to cancel before logout, shutdown, hibernate or restart, with a "now" button | Session menu, lock screen buttons |
 | **Wi-Fi hotspot + QR code** *(experimental)* | Hotspot toggle, connected devices and a QR code to join, in the network popout | Bar → network icon |
 
 <p align=center>
@@ -143,6 +144,12 @@ The fan files are root-only, so with your OK the installer adds a udev rule,
 `/etc/udev/rules.d/90-caelestia-fans.rules`, that makes just the fan mode and the two fan speeds
 writable for your user's group. `./install.py --remove fans` removes it.
 
+### Session countdown
+
+Logout, shutdown, hibernate and restart from the session menu wait 10 seconds first, with
+**Cancel** (or Esc) and a button to do it right away. On caelestia 2.6 and later the lock
+screen's power buttons do too; unlocking cancels a countdown started there.
+
 ### File search
 
 Results come from `plocate`'s index (updated daily) plus a live `fd` search, limited to your home
@@ -151,6 +158,10 @@ order, with anything in between, so `report2026` finds `report_2026_final.pdf` b
 doesn't find `hello_hi.txt`. Exact and substring matches rank first. Caches, dependency folders
 (`.cache`, `node_modules`, `__pycache__`, `.venv`, `venv`, `site-packages`, `.git`) and app data
 (Trash, Steam, `~/.vscode`, Brave's profile) are left out.
+
+Clicking a result opens it with its default app. A `.desktop` file launches its app instead, and a
+program or library (which can't be "opened") shows its folder. The folder button next to each
+result always opens the containing folder.
 
 ## Fresh caelestia installs: known problems
 

@@ -122,9 +122,12 @@ class Replace:
 class Either:
     """One of several edits, for code that differs between upstream versions
     (not just moved): the first whose file exists and whose text matches is
-    used. An option already applied is always the one used, so removal finds it."""
+    used. An option already applied is always the one used, so removal finds it.
+    With `optional`, a version that has none of them is skipped instead of
+    refused (for code only some versions have)."""
 
     options: tuple
+    optional: bool = False
 
     @property
     def file(self):
@@ -154,6 +157,8 @@ def preflight(root, feature, ops):
     for op in ops:
         if isinstance(op, Either):
             chosen = op.pick(root, feature)
+            if chosen is None and op.optional:
+                continue
             if chosen is None:
                 problems.append(f"{' or '.join(op.file)}: none of the expected code found")
                 continue

@@ -468,6 +468,30 @@ FEATURES = [
                    "        Loader {\n            id: fanControl\n\n            Layout.fillWidth: true\n            active: Fans.active && Fans.available\n            visible: active\n\n            sourceComponent: FanControl {}\n        }"),
         ],
     ),
+    Feature(
+        name="countdown",
+        title="Session countdown",
+        summary="10-second countdown with Cancel before logout, shutdown, hibernate or restart",
+        files=[
+            "services/SessionCountdown.qml",
+            "components/SessionCountdownDialog.qml",
+            "components/SessionCountdownWindow.qml",
+        ],
+        ops=[
+            Replace("modules/session/Content.qml", '        function exec(): void {\n            if (!SessionManager.exec(command))\n                Quickshell.execDetached(command);\n        }',
+                    '        function exec(): void {\n            // xtend:countdown\n            SessionCountdown.start(SessionCountdown.actionFor(Config.session.commands, command), icon, command, false);\n            root.screenState.session = false;\n            // xtend:countdown end\n        }',
+                    marker="SessionCountdown.start("),
+            # The lock screen's power buttons (caelestia 2.6 and later)
+            Either((
+                Replace("modules/lock/Resources.qml", '        function exec(): void {\n            if (!SessionManager.exec(command))\n                Quickshell.execDetached(command);\n        }',
+                        '        function exec(): void {\n            // xtend:countdown\n            SessionCountdown.start(SessionCountdown.actionFor(Config.session.commands, command), icon, command, true);\n            // xtend:countdown end\n        }',
+                        marker="SessionCountdown.start("),
+            ), optional=True),
+            Insert("modules/lock/LockSurface.qml",
+                   "            lock: root\n            opacity: 0\n            scale: 0\n        }\n    }",
+                   "    SessionCountdownDialog {\n        anchors.centerIn: parent\n        z: 10\n        cancelOnClose: true\n    }"),
+        ],
+    ),
 ]
 
 BY_NAME = {f.name: f for f in FEATURES}

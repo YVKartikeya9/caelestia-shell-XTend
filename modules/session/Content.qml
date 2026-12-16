@@ -86,8 +86,10 @@ Column {
         required property list<string> command
 
         function exec(): void {
-            if (!SessionManager.exec(command))
-                Quickshell.execDetached(command);
+            // xtend:countdown
+            SessionCountdown.start(SessionCountdown.actionFor(Config.session.commands, command), icon, command, false);
+            root.screenState.session = false;
+            // xtend:countdown end
         }
 
         implicitWidth: Tokens.sizes.session.button
