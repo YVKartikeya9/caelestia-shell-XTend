@@ -39,7 +39,7 @@ SYSTEM_SHELL = Path("/etc/xdg/quickshell/caelestia")
 STATE_FILE = CONFIG / "caelestia/xtend.json"
 ENV_FILE = CONFIG / "caelestia/.env"
 BACKUPS = STATE_HOME / "caelestia/xtend-backups"
-TESTED_VERSIONS = {"2.5.0"}
+TESTED_VERSIONS = {"2.5.0", "2.6.0"}
 
 BIND_MARK_BEGIN = "xtend:begin (managed by caelestia-XTend install.py, edits here are overwritten)"
 BIND_MARK_END = "xtend:end"
