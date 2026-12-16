@@ -14,6 +14,8 @@ have, and can take them out again. The original caelestia README is in
 | **Keybind cheatsheet** | Searchable list of your Hyprland keybinds, grouped by category | `Super + /` |
 | **Launcher file search** | Find files and folders in your home folder (fuzzy: `mypres` finds `my_presentation.pptx`), open them or their folder | Type `<` in the launcher |
 | **Google search + Exa preview** | Search Google from the launcher; optional AI answer preview | Type `?` in the launcher |
+| **Night light** | Warm screen at night (hyprsunset), with a popup to set the temperature; remembers your setting | `Super + Alt + N` |
+| **Game mode extras** | caelestia's game mode also switches to the performance power profile, pauses night light and idle locking, and tells gamemoded | `Super + G` |
 | **Wi-Fi hotspot + QR code** *(experimental)* | Hotspot toggle, connected devices and a QR code to join, in the network popout | Bar → network icon |
 
 <p align=center>
@@ -71,7 +73,7 @@ Nothing happens before you confirm, and everything is undone by `--uninstall`.
   `/etc/sudoers.d/caelestia-hotspot` (see [Wi-Fi hotspot](#wi-fi-hotspot-experimental-off-by-default)).
 - **Settings.** Hotspot name/password and the Exa key go in `~/.config/caelestia/.env`, readable
   only by you. Uninstalling keeps this file.
-- **Keybinds.** `Super + /` goes in a marked block in `~/.config/caelestia/hypr-user.lua`
+- **Keybinds.** XTend's keys (`Super + /`, `Super + Alt + N`, `Super + G`) go in a marked block in `~/.config/caelestia/hypr-user.lua`
   (caelestia's dotfiles), or in `~/.config/hypr/xtend.lua` loaded from your own config. A key
   that's already taken is left alone. With your OK, the installer also adds descriptions to your
   existing keybinds so the cheatsheet can show them (`scripts/describe-keybinds.py`, with a
@@ -112,6 +114,20 @@ HOTSPOT_PASS="8 to 63 characters"
 `?` always works as a Google search. The AI answer preview only runs if you add an
 [Exa](https://exa.ai) API key to `~/.config/caelestia/.env` as `EXA_API_KEY="..."`. When it's
 set, what you type after `?` is sent to `api.exa.ai`.
+
+### Game mode extras
+
+These add to caelestia's own game mode (no animations, blur, gaps or shadows) rather than
+replacing it. While game mode is on:
+
+- the power profile is **performance**, and the one you had comes back afterwards
+- night light is paused, if it's installed (you can still turn it back on)
+- the screen doesn't lock, turn off or sleep when idle
+- [gamemoded](https://github.com/FeralInteractive/gamemode) is told, if the `gamemode` package is
+  installed, so its own optimisations apply too
+
+What was changed is saved in `~/.local/state/caelestia/gamemode.json`, so restarting the shell
+during game mode keeps everything as it is.
 
 ### File search
 

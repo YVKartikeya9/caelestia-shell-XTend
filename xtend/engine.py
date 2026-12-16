@@ -118,10 +118,46 @@ class Replace:
         return src.replace(self.new, self.old, 1)
 
 
+@dataclass
+class Either:
+    """One of several edits, for code that differs between upstream versions
+    (not just moved): the first whose file exists and whose text matches is
+    used. An option already applied is always the one used, so removal finds it."""
+
+    options: tuple
+
+    @property
+    def file(self):
+        return tuple(p for op in self.options for p in candidates(op.file))
+
+    def pick(self, root, feature):
+        fits = []
+        for op in self.options:
+            path = root / locate(root, op.file)
+            if not path.is_file():
+                continue
+            src = path.read_text()
+            if op.applied(src, feature):
+                return op
+            if op.problem(src, feature) is None:
+                fits.append(op)
+        return fits[0] if fits else None
+
+
+def _resolve(root, feature, op):
+    return op.pick(root, feature) if isinstance(op, Either) else op
+
+
 def preflight(root, feature, ops):
     """Return a list of problems that would stop `feature`'s edits applying."""
     problems = []
     for op in ops:
+        if isinstance(op, Either):
+            chosen = op.pick(root, feature)
+            if chosen is None:
+                problems.append(f"{' or '.join(op.file)}: none of the expected code found")
+                continue
+            op = chosen
         rel = locate(root, op.file)
         path = root / rel
         if not path.is_file():
@@ -135,6 +171,9 @@ def preflight(root, feature, ops):
 def _rewrite(root, feature, ops, method):
     changed = set()
     for op in ops:
+        op = _resolve(root, feature, op)
+        if op is None:  # nothing to remove (or preflight would have refused)
+            continue
         rel = locate(root, op.file)
         path = root / rel
         src = path.read_text()

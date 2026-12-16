@@ -9,7 +9,7 @@ dependent.
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .engine import Insert, Replace
+from .engine import Either, Insert, Replace
 
 BLOCKS = Path(__file__).resolve().parent / "blocks"
 
@@ -386,6 +386,38 @@ FEATURES = [
             Insert(REGIONS, A_REGIONS, region("nightlight"), where="before"),
             Insert(CW, A_GRAB, grab("nightlight"), where="before"),
             Insert(CW, A_CLOSE, "            root.screenState.nightlight = false;"),
+        ],
+    ),
+    Feature(
+        name="gamemode",
+        title="Game mode extras",
+        summary="Game mode also switches to the performance power profile, pauses night light and idle locking, and tells gamemoded",
+        files=["services/GameModeExtras.qml"],
+        notes=["Install `gamemode` (Feral's GameMode) to have gamemoded's optimisations applied too."],
+        bind=("SUPER + G", "SUPER", "g", "Utilities: Toggle game mode",
+              ("exec", "caelestia shell gameMode toggle"), "game"),
+        ops=[
+            # The game mode service creates the extras (2.5: a singleton in
+            # services/, 2.6: a daemon whose state is RuntimeState.gameMode)
+            Either((
+                Insert("services/GameMode.qml", "    IpcHandler {",
+                       "    GameModeExtras {\n        active: props.enabled\n    }\n", where="before"),
+                Insert("daemons/GameMode.qml", "    IpcHandler {",
+                       "    GameModeExtras {\n        active: RuntimeState.gameMode\n    }\n", where="before"),
+            )),
+            # No idle lock, screen off or sleep during game mode
+            Either((
+                Insert("modules/IdleMonitors.qml", "    readonly property bool enabled: {",
+                       "        if (GameMode.enabled)\n            return false;"),
+                Insert("daemons/IdleMonitors.qml", "        if (RuntimeState.inhibitIdle)\n            return false;",
+                       "        if (RuntimeState.gameMode)\n            return false;"),
+            )),
+            Replace(("services/GameMode.qml", "daemons/GameMode.qml"),
+                    'Tr.tr("Disabled Hyprland animations, blur, gaps and shadows"), "gamepad");',
+                    'Tr.tr("Performance profile, effects off"), "gamepad"); // xtend:gamemode'),
+            Replace(("services/GameMode.qml", "daemons/GameMode.qml"),
+                    'Tr.tr("Hyprland settings restored"), "gamepad");',
+                    'Tr.tr("Settings and power profile restored"), "gamepad"); // xtend:gamemode'),
         ],
     ),
 ]

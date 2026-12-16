@@ -30,11 +30,11 @@ Singleton {
         if (enabled) {
             setDynamicConfs();
             if (GlobalConfig.utilities.toasts.gameModeChanged)
-                Toaster.toast(Tr.tr("Game mode enabled"), Tr.tr("Disabled Hyprland animations, blur, gaps and shadows"), "gamepad");
+                Toaster.toast(Tr.tr("Game mode enabled"), Tr.tr("Performance profile, effects off"), "gamepad"); // xtend:gamemode
         } else {
             Hypr.extras.message("reload");
             if (GlobalConfig.utilities.toasts.gameModeChanged)
-                Toaster.toast(Tr.tr("Game mode disabled"), Tr.tr("Hyprland settings restored"), "gamepad");
+                Toaster.toast(Tr.tr("Game mode disabled"), Tr.tr("Settings and power profile restored"), "gamepad"); // xtend:gamemode
         }
     }
 
@@ -55,6 +55,11 @@ Singleton {
         target: Hypr
     }
 
+    // xtend:gamemode
+    GameModeExtras {
+        active: props.enabled
+    }
+    // xtend:gamemode end
     IpcHandler {
         function isEnabled(): bool {
             return props.enabled;
