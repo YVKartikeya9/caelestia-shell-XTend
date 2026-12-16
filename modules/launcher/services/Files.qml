@@ -154,7 +154,17 @@ Singleton {
                 list.screenState.launcher = false;
             },
             onClicked: list => {
-                Quickshell.execDetached(["xdg-open", path]);
+                // .desktop files launch their app (like a file manager does);
+                // programs and libraries can't be "opened", so show their
+                // folder; anything else opens with its default app. The path
+                // goes in as an argument, never spliced into the script.
+                Quickshell.execDetached(["sh", "-c", `case "$1" in
+    *.desktop) exec gio launch "$1" ;;
+esac
+case "$(file -b --mime-type -- "$1")" in
+    application/x-executable|application/x-pie-executable|application/x-sharedlib) exec xdg-open "$2" ;;
+esac
+exec xdg-open "$1"`, "sh", path, dir]);
                 list.screenState.launcher = false;
             }
         };
