@@ -18,6 +18,7 @@ have, and can take them out again. The original caelestia README is in
 | **Game mode extras** | caelestia's game mode also switches to the performance power profile, pauses night light and idle locking, and tells gamemoded | `Super + G` |
 | **Fan control** *(HP OMEN/Victus)* | Fan mode (auto, max or custom CPU/GPU speeds) while game mode is on; fan speeds on the dashboard | Utilities panel, in game mode |
 | **Session countdown** | 10 seconds to cancel before logout, shutdown, hibernate or restart, with a "now" button | Session menu, lock screen buttons |
+| **Video wallpaper on an empty desktop** *(caelestia 2.6+)* | A video wallpaper plays only when no window covers the desktop, and pauses otherwise, saving GPU and battery | Automatic, with any video wallpaper |
 | **Wi-Fi hotspot + QR code** *(experimental)* | Hotspot toggle, connected devices and a QR code to join, in the network popout | Bar → network icon |
 
 <p align=center>
@@ -55,7 +56,7 @@ It shows what it will do and asks before changing anything. Useful options:
 ```
 
 Feature names: `cheatsheet`, `filesearch`, `google`, `nightlight`, `gamemode`, `fans`,
-`countdown`, `hotspot`. Add `--noconfirm` to accept every default.
+`countdown`, `wallpaper-idle`, `hotspot`. Add `--noconfirm` to accept every default.
 
 ## What the installer changes
 
@@ -156,6 +157,24 @@ caelestia hides the lock screen's power buttons by default. To show them, set
 ```json
 "lock": { "enableSessionControls": true }
 ```
+
+### Video wallpaper on an empty desktop
+
+caelestia 2.6 already pauses a video wallpaper on the lock screen and behind fullscreen windows.
+With this feature it plays only while the desktop on that monitor is empty, so it isn't decoding
+video behind windows you can't see past.
+
+- Any tiled window pauses it.
+- A floating window pauses it only if it covers more than half the screen and its centre is near
+  the screen's centre (within 15% of the width and height). Small or off-to-the-side floating
+  windows, like a calculator or picture-in-picture, leave it playing.
+- An open special workspace (scratchpad) with windows counts as covering the desktop.
+- Each monitor decides on its own.
+- Pausing waits 300 ms, so flicking through workspaces doesn't stutter the video; resuming is
+  instant. A paused video keeps its frame and continues from the same spot.
+- The wallpaper play/pause toggle in the utilities panel still turns the video off entirely.
+
+Needs caelestia 2.6 or later; on 2.5 (no video wallpapers) the installer skips it.
 
 ### File search
 

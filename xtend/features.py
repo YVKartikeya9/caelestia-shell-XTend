@@ -492,6 +492,38 @@ FEATURES = [
                    "    SessionCountdownDialog {\n        anchors.centerIn: parent\n        z: 10\n        cancelOnClose: true\n    }"),
         ],
     ),
+    Feature(
+        name="wallpaper-idle",
+        title="Video wallpaper on an empty desktop only",
+        summary="A video wallpaper plays only while no window covers the desktop, and pauses otherwise",
+        files=["modules/background/WallpaperIdle.qml"],
+        notes=["Needs caelestia 2.6 or later (video wallpapers); skipped on 2.5."],
+        ops=[
+            # caelestia 2.6 and later: video wallpapers pause on fullscreen windows;
+            # this pauses them whenever the desktop isn't empty
+            Either((
+                Replace("modules/background/Wallpaper.qml",
+                        "        playing: {\n"
+                        "            if (SessionManager.locked)\n"
+                        "                return false;\n"
+                        "\n"
+                        "            const mon = Hypr.monitorFor(root.screen);\n"
+                        "            return !Hypr.hasFullscreenWindowOnWs(mon?.activeWorkspace) && !Hypr.hasFullscreenWindowOnWs(Hypr.specialWorkspaceFor(mon));\n"
+                        "        }\n"
+                        "    }\n",
+                        "        playing: !SessionManager.locked && idle.playing // xtend:wallpaper-idle\n"
+                        "    }\n"
+                        "\n"
+                        "    // xtend:wallpaper-idle\n"
+                        "    WallpaperIdle {\n"
+                        "        id: idle\n"
+                        "\n"
+                        "        screen: root.screen\n"
+                        "    }\n"
+                        "    // xtend:wallpaper-idle end\n"),
+            ), optional=True),
+        ],
+    ),
 ]
 
 BY_NAME = {f.name: f for f in FEATURES}

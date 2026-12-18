@@ -11,12 +11,14 @@ The base tree is exported from this git repo, so run it from a clone. Checks:
 2. installing twice changes nothing
 3. removing everything restores the base byte for byte
 4. removing one feature gives exactly what installing the others gives
-5. any install order, removed in a different order, ends at the base
+5. install orders (a fixed sample, not all n!), removed in a different order,
+   end at the base
 6. this branch's edited files equal "base + all features" (only with v2.5.0)
 """
 
 import argparse
 import itertools
+import random
 import shutil
 import subprocess
 import sys
@@ -142,7 +144,12 @@ def main():
             check(b.edited() == want, f"removing {gone} from {combo} differs from installing {rest}")
     print(f"combinations: {len(combos)}")
 
-    orders = list(itertools.permutations(VISIBLE))
+    # Every order is n! (hours at 9 features), so check a fixed sample: each
+    # rotation, its reverse, and seeded shuffles. Pairwise ordering is covered.
+    rotations = [tuple(VISIBLE[i:] + VISIBLE[:i]) for i in range(len(VISIBLE))]
+    rng = random.Random(0)
+    shuffles = [tuple(rng.sample(VISIBLE, len(VISIBLE))) for _ in range(500)]
+    orders = list(dict.fromkeys(rotations + [r[::-1] for r in rotations] + shuffles))
     for order in orders:
         t = Tree(base, work)
         for n in order:
